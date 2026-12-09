@@ -36,3 +36,12 @@ data/processed/
 
 .DS_Store
 Thumbs.db
+
+
+
+# Allow only the approved processed air-quality dataset and its documentation
+
+!data/processed/
+data/processed/*
+!data/processed/air_quality_india_cleaned_imputed.csv
+!data/processed/README.md

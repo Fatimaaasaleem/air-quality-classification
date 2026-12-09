@@ -2,11 +2,11 @@
 
 ## Project Overview
 
-This project investigates the use of machine learning to classify air quality into six categories using pollutant measurements. It is motivated by air pollution and seasonal smog in Pakistan, with the longer-term goal of exploring how a classification pipeline developed using available Indian air-quality data could be adapted to the Pakistani context.
+This project develops a machine learning-based system to classify air quality into six AQI categories using pollutant measurements. It uses historical air-quality data from India to investigate classification performance, temporal evaluation, and generalization across cities, with the longer-term goal of exploring how a classification pipeline developed using available Indian data could be adapted to the Pakistani context.
 
-**Project status:** In progress — dataset evaluation, data-quality analysis, preprocessing investigations, and preliminary classification experiments.
+**Project status:** In progress — dataset evaluation, preprocessing, model comparison, generalization experiments, and preliminary inference-pipeline development have been completed. A Random Forest model has been selected for the current inference prototype. Application development and further data-ingestion work remain pending.
 
-This is an **air-quality classification project, not a forecasting system**. No final model has been selected.
+This is an **air-quality classification project, not a forecasting system**. The current model predicts an AQI category from pollutant measurements; it does not forecast future air quality.
 
 ## Dataset
 
@@ -14,216 +14,330 @@ This is an **air-quality classification project, not a forecasting system**. No 
 
 The primary dataset is the Indian Air Quality dataset by Rohan Rao, obtained from Kaggle.
 
-* **File:** `city_hour.csv`
-* **Time period:** January 2015 – July 2020
-* **Observations:** 707,875
-* **Cities:** 26
-* **Original columns:** 16
+- **Dataset:** [Air Quality Data in India (2015–2020)](https://www.kaggle.com/datasets/rohanrao/air-quality-data-in-india)
+- **Original file:** `city_hour.csv`
+- **Time period:** January 2015 – July 2020
+- **Observations:** 707,875
+- **Cities:** 26
+- **Original columns:** 16
+- **Labelled observations:** 578,795
+
+The original dataset contains hourly air-quality measurements from multiple Indian cities.
 
 ### Input Features
 
-The current classification experiments use ten pollutant features:
+The current classification pipeline uses ten pollutant features:
 
-* PM2.5
-* PM10
-* NO
-* NO2
-* NOx
-* NH3
-* CO
-* SO2
-* O3
-* Benzene
+- PM2.5
+- PM10
+- NO
+- NO2
+- NOx
+- NH3
+- CO
+- SO2
+- O3
+- Benzene
 
-The dataset also contains Toluene and Xylene, which may be considered in subsequent feature-selection and missing-data investigations.
+Toluene and Xylene are excluded from the current model feature set because of their missingness and the selected preprocessing and modelling scope. City and Datetime are retained as contextual metadata for temporal and city-level analysis, not used as model input features.
 
 ### Target Variable
 
-The target is `AQI_Bucket`, comprising six classes:
+The target is `AQI_Bucket`, which contains six categories:
 
-* Good
-* Satisfactory
-* Moderate
-* Poor
-* Very Poor
-* Severe
+- Good
+- Satisfactory
+- Moderate
+- Poor
+- Very Poor
+- Severe
 
-The numerical `AQI` column is excluded from model inputs because it is directly associated with the construction of the target categories and could introduce target leakage.
+The numerical `AQI` column is excluded from model inputs because it is directly associated with the construction of the target categories and could introduce target leakage. An audit found that the available AQI values reproduced all 578,795 corresponding target labels, with zero mismatches.
 
-After excluding observations with missing target labels, **578,795 labelled observations** remain.
+After excluding observations with missing target labels, 578,795 labelled observations remain.
 
-### Pakistani Data
+### Pakistani Data Investigation
 
-A smaller Pakistan/Punjab air-quality dataset, associated with `Saba-Gul/Forecasting-Air-Quality-Index`, has also been explored.
+Additional Pakistani air-quality datasets have been explored to investigate their potential for supplementary analysis and external evaluation.
 
-It appears to cover six stations across Lahore, Multan, and Gujranwala during approximately 2017–2020. Its suitability for supplementary analysis or external validation remains under investigation.
+A dataset associated with `Saba-Gul/Forecasting-Air-Quality-Index` was examined. It appears to cover six stations across Lahore, Multan, and Gujranwala during approximately 2017–2020.
 
-The current models have **not been validated on Pakistani air-quality data**.
+The Ahsan Neural Pakistan air-quality dataset was also investigated. It was not accepted as a reliable cross-dataset benchmark because PM2.5 alone reproduced its target labels perfectly and only six of the ten features used by the primary model overlapped.
+
+Consequently, **the current model has not been established as validated on Pakistani air-quality data**. Further investigation is required before a meaningful external evaluation can be conducted.
 
 ## Tools and Technologies
 
-* Python
-* Pandas and NumPy
-* Matplotlib and Seaborn
-* Scikit-learn
-* Jupyter Notebook
-* Git and GitHub
+- Python
+- Pandas and NumPy
+- Matplotlib and Seaborn
+- Scikit-learn
+- Jupyter Notebook
+- Joblib
+- Git and GitHub
+- Streamlit (planned application interface)
 
-## Work Completed
+## Data Preparation and Preprocessing
 
-### 1. Dataset Exploration and Target Audit
+### Data Cleaning and Quality Investigation
 
-* Examined dataset dimensions, temporal coverage, available cities, and target distribution.
-* Investigated the relationship between `AQI` and `AQI_Bucket`.
-* Excluded `AQI` from model inputs to reduce the risk of target leakage.
-* Reviewed the original AQI calculation methodology to better understand how the target categories were constructed.
+The original dataset was examined for missing values, duplicate observations, invalid measurements, extreme pollutant readings, and inconsistencies in the target variable.
 
-### 2. Data-Quality Investigation
+An initial data-quality audit found no exact duplicate rows, duplicate city-timestamp combinations, or negative pollutant values.
 
-An initial audit found no exact duplicate rows, duplicate city–timestamp combinations, or negative pollutant values.
+Several extreme pollutant readings were identified, including:
 
-However, several extreme pollutant readings require further investigation:
+- 193 PM2.5 readings of 999.99.
+- 41 PM10 readings of 999.99.
+- 75 PM2.5 readings of 995.00, all recorded in Hyderabad.
 
-* **193** PM2.5 readings of 999.99.
-* **41** PM10 readings of 999.99.
-* **75** PM2.5 readings of 995.00, all recorded in Hyderabad.
+These values were not automatically removed. Extreme measurements may represent genuine pollution events, so their treatment requires a defensible data-cleaning policy.
 
-These values have not been automatically removed. A defensible cleaning policy must distinguish potentially invalid measurements from genuine extreme pollution events.
+### Missing-Data Analysis
 
-### 3. Missing-Data Analysis
-
-Missingness was examined across pollutant features, AQI categories, years, and the chronological training and test sets.
+Missingness was examined across pollutant features, AQI categories, years, and chronological data partitions.
 
 Initial missingness across the original dataset included:
 
 | Feature | Missing values |
-| ------- | -------------: |
-| Xylene  |         64.39% |
-| PM10    |         41.92% |
-| NH3     |         38.50% |
-| Toluene |         31.16% |
-| Benzene |         23.12% |
-| PM2.5   |         20.50% |
+|---|---:|
+| Xylene | 64.39% |
+| PM10 | 41.92% |
+| NH3 | 38.50% |
+| Toluene | 31.16% |
+| Benzene | 23.12% |
+| PM2.5 | 20.50% |
 
-Further analysis of the 578,795 labelled observations found that **313,469 observations (54.16%)** had at least one missing value among the ten current pollutant features. The remaining **265,326 observations (45.84%)** were complete across those features.
+Further analysis of the 578,795 labelled observations found that 313,469 observations (54.16%) had at least one missing value among the ten selected pollutant features. The remaining 265,326 observations (45.84%) were complete across those features.
 
-Missingness was also found to vary across AQI categories and years. For example, PM10 missingness ranged from 72.33% in 2015 to 8.86% in 2020 within the labelled observations.
+Missingness varied across AQI categories and years. For example, PM10 missingness ranged from 72.33% in 2015 to 8.86% in 2020 within the labelled observations.
 
-These patterns matter because complete-case deletion can discard substantial amounts of data and may affect which observations are available for training.
+Median imputation was selected for the current modelling pipeline. The imputer was fitted **using the training partition only**, preventing validation and test information from influencing the imputation values.
 
-### 4. Chronological Train/Test Split
+The fitted imputer is saved separately and reused during inference.
 
-A chronological split was introduced to evaluate performance on a later time period rather than randomly mixing earlier and later observations.
+### Chronological Train, Validation, and Test Split
 
-| Partition | Observations | Period                  |
-| --------- | -----------: | ----------------------- |
-| Training  |      372,595 | January 2015 – May 2019 |
-| Testing   |      206,200 | May 2019 – July 2020    |
+A chronological three-way split was used to evaluate the model on later observations rather than randomly mixing earlier and later records.
 
-The cutoff was `2019-05-26 13:00:00`.
+| Partition | Observations | Start | End |
+|---|---:|---|---|
+| Training | 242,225 | 2015-01-01 16:00 | 2018-07-09 07:00 |
+| Validation | 130,370 | 2018-07-09 08:00 | 2019-05-26 12:00 |
+| Test | 206,200 | 2019-05-26 13:00 | 2020-07-01 00:00 |
 
-The target distribution and pollutant missingness differ between the two periods. Consequently, this evaluation provides a more realistic temporal test, although it does not establish generalization to unseen cities or countries.
+The split preserves chronological ordering. The training partition is used to fit preprocessing and model parameters, while validation data supports model comparison and selection.
 
-## Preliminary Classification Experiments
+**Evaluation limitation:** The test partition has already been used in earlier model experiments. It should therefore not be treated as a completely untouched final holdout when interpreting the reported results.
 
-### Initial Exploratory Results
+### Processed Dataset Export
 
-Early Decision Tree experiments used a random 80/20 split and complete-case data.
+A cleaned and imputed dataset was exported with the following information:
 
-| Features                      | Rows retained | Accuracy |
-| ----------------------------- | ------------: | -------: |
-| PM2.5                         |       547,760 |   55.24% |
-| PM10                          |       399,932 |   58.21% |
-| PM2.5 + PM10                  |       381,538 |   60.39% |
-| PM2.5 + PM10 + NO + NO2 + NOx |       353,347 |   61.42% |
-| Ten pollutants                |       265,326 |   64.51% |
+- City and Datetime metadata.
+- Ten selected pollutant features.
+- AQI_Bucket target labels.
+- Train, validation, and test partition identifiers.
 
-These results are exploratory. Each experiment retained a different number of observations because of missing values, so the accuracy differences cannot be attributed to feature selection alone. They also use a different evaluation setup from the later chronological experiments.
+The exported dataset contains 578,795 observations and 14 columns.
 
-### Chronological Baseline Experiments
+Verification checks included missing-value counts, non-finite pollutant values, duplicate rows, chronological ranges, and target distributions across the three partitions.
 
-A shallow Decision Tree with `max_depth=5` and `random_state=42` was evaluated using the chronological split.
+## Model Development and Evaluation
 
-A Dummy Classifier was included as a simple reference point.
+### Historical Baseline Experiments
 
-| Model                             | Test data           | Accuracy | Macro F1 | Weighted F1 |
-| --------------------------------- | ------------------- | -------: | -------: | ----------: |
-| Dummy Classifier                  | Complete test cases |   30.76% |   0.0784 |      0.1447 |
-| Decision Tree — complete cases    | Complete test cases |   60.35% |   0.4588 |      0.5569 |
-| Decision Tree — median imputation | Full test set       |   59.98% |   0.4721 |      0.5591 |
-| Decision Tree — class weighting   | Full test set       |     ~52% |    ~0.51 |       ~0.52 |
+Initial Decision Tree experiments were conducted using complete-case observations and a random 80/20 split.
 
-The Dummy Classifier establishes a basic reference, while the Decision Tree results show that pollutant measurements contain useful information for distinguishing AQI categories.
+| Features | Rows retained | Accuracy |
+|---|---:|---:|
+| PM2.5 | 547,760 | 55.24% |
+| PM10 | 399,932 | 58.21% |
+| PM2.5 + PM10 | 381,538 | 60.39% |
+| PM2.5 + PM10 + NO + NO2 + NOx | 353,347 | 61.42% |
+| Ten pollutants | 265,326 | 64.51% |
 
-**Important:** The rows in this table do not all represent identical evaluation conditions. The complete-case model was trained on complete observations only, while the imputed model used the full training set. The full-test imputed and class-weighted results also cover more test observations than the complete-case model.
+These experiments were exploratory. Each feature combination retained a different number of observations because of missing values, so the accuracy differences cannot be attributed to feature selection alone. They also used a different evaluation setup from the subsequent chronological experiments.
 
-For a fairer comparison, both the complete-case and median-imputed models were evaluated on the same 120,334 complete test observations:
+A shallow Decision Tree and Dummy Classifier were subsequently evaluated as chronological baselines. These experiments established a reference point for assessing whether pollutant measurements could provide useful classification performance beyond a simple majority-class prediction.
 
-| Model                        | Accuracy | Macro F1 |
-| ---------------------------- | -------: | -------: |
-| Complete-case Decision Tree  |   60.35% |   0.4588 |
-| Median-imputed Decision Tree |   61.79% |   0.4648 |
+### Model Comparison
 
-The imputed model performed modestly better on this common test subset. However, the two models also used different training sample sizes, so the difference cannot be attributed to imputation alone.
+Several classification algorithms and configurations were investigated, including:
 
-### Class-Weighted Decision Tree
+- Decision Tree
+- Random Forest
+- Extra Trees
+- Gradient Boosting
+- Logistic Regression
+- Linear Support Vector Machine
 
-Class weighting was investigated to address differences in class recognition.
+Model evaluation considered accuracy, macro F1, weighted F1, class-specific precision and recall, and confusion matrices.
 
-On the full chronological test set, the weighted model achieved approximately:
+Macro F1 received particular attention because the six AQI categories are imbalanced. Accuracy alone can conceal poor recognition of less frequent categories.
 
-* **Accuracy:** 52%
-* **Macro F1:** 0.51
-* **Good-class recall:** 91%
-* **Severe-class recall:** 76%
+Class weighting was also investigated. It improved recognition for some categories but introduced trade-offs in other classes, demonstrating the need to consider class-specific performance during model selection.
 
-Class weighting improved recognition of the Good and Severe categories compared with the unweighted imputed model. However, overall accuracy declined, and many Satisfactory observations were misclassified as Good.
+### Selected Random Forest Model
 
-This illustrates the trade-off between overall accuracy and performance across individual classes. Neither approach has been selected as the final model.
+A Random Forest configuration was selected for the current inference prototype.
+
+| Parameter | Value |
+|---|---|
+| Model | RandomForestClassifier |
+| Number of estimators | 200 |
+| Maximum depth | 10 |
+| Minimum samples per leaf | 5 |
+| Minimum samples to split | 10 |
+| Maximum features | sqrt |
+| Class weight | balanced |
+| Random state | 42 |
+
+The selected model uses the ten pollutant features and the median imputer fitted on the training partition.
+
+### Final Validation Results
+
+The selected model was evaluated in a separate final evaluation notebook.
+
+| Metric | Validation result |
+|---|---:|
+| Accuracy | 0.5954 |
+| Macro F1 | 0.5544 |
+| Weighted F1 | 0.5998 |
+
+These results provide the current validation benchmark for the selected configuration. They do not establish that the model is universally optimal or ready for production deployment.
+
+## Generalization Investigation
+
+Generalization was investigated to understand how well the model performs beyond the overall chronological validation benchmark.
+
+### Temporal Generalization
+
+Validation performance was examined across the later chronological period and across individual AQI categories.
+
+This analysis helps identify changes in performance over time and highlights categories that may be more difficult to classify under changing data distributions.
+
+### City-Held-Out Evaluation
+
+Additional experiments evaluated the model on cities excluded from the corresponding training partitions.
+
+Selected results included:
+
+| Held-out city | Accuracy | Macro F1 |
+|---|---:|---:|
+| Gurugram | 0.4903 | 0.4325 |
+| Lucknow | 0.5815 | 0.4786 |
+| Patna | 0.4696 | 0.3941 |
+
+Performance varied across cities, indicating that the model's ability to generalize to unseen locations is not uniform.
+
+These experiments provide evidence of the challenges associated with geographical generalization. They do not establish reliable performance across all Indian cities or Pakistani locations.
+
+### Cross-Dataset Investigation
+
+The Ahsan Neural Pakistan dataset was examined as a possible source for supplementary evaluation. However, target-label reproducibility and feature compatibility concerns prevented its use as a reliable cross-dataset benchmark.
+
+Further work is needed to identify suitable external datasets with compatible features, target definitions, and measurement conditions.
+
+## Inference Pipeline
+
+A preliminary inference module has been implemented in `src/models/predict.py`.
+
+The module:
+
+- Loads the saved Random Forest model and fitted median imputer.
+- Caches the loaded artifacts to avoid repeatedly loading them.
+- Validates incoming DataFrame inputs.
+- Checks for missing required feature columns.
+- Converts pollutant measurements to numeric values.
+- Rejects infinite values.
+- Applies the saved median imputer to missing measurements.
+- Produces predicted AQI categories and prediction-confidence values.
+
+The model and preprocessing artifacts are stored separately:
+
+- `models/random_forest_final.joblib`
+- `models/median_imputer.joblib`
+- `models/model_metadata.json`
+
+The inference pipeline is intended to provide the prediction functionality for the planned application prototype. Further verification and application-level testing remain necessary.
 
 ## Current Findings
 
-The preliminary experiments suggest that:
+The work completed so far suggests that:
 
-1. Pollutant measurements can support classification of the six AQI categories.
+1. Pollutant measurements contain useful information for classifying the six AQI categories.
 2. Missing data substantially affects the number and composition of observations available for training.
 3. Median imputation allows the model to use more observations than complete-case deletion.
-4. Class weighting can improve minority-class recall but may increase errors in other classes.
-5. The Good category remains difficult for the unweighted Decision Tree to predict.
-6. The chronological test distribution differs from the training distribution, making temporal evaluation important.
-7. Accuracy alone is insufficient for model selection; macro F1, weighted F1, per-class precision and recall, and confusion matrices are also needed.
+4. Class weighting can improve minority-class recognition but may reduce performance in other categories.
+5. A Random Forest configuration provides the current selected model for the inference prototype.
+6. Macro F1 and class-specific recall are important for understanding performance across imbalanced AQI categories.
+7. Temporal and geographical differences affect classification performance.
+8. Performance on unseen cities varies, and generalization to Pakistani data has not yet been established.
 
-These are preliminary findings, not evidence of a final or deployment-ready system.
+These findings represent progress toward a classification system, not evidence of a fully validated or production-ready solution.
 
 ## Limitations
 
-* The primary dataset is from India rather than Pakistan.
-* Performance on Pakistani data and unseen cities has not been established.
-* Missing-value handling and extreme-value treatment remain under investigation.
-* AQI category distributions differ across the chronological training and test periods.
-* Preliminary experiments use a shallow Decision Tree and do not establish that it is the best-performing model.
-* Class weighting improves some categories while reducing performance on others.
-* The original dataset's AQI labels have not been independently verified in full against an authoritative AQI calculation standard.
+- The primary dataset is from India rather than Pakistan.
+- Performance on Pakistani air-quality data has not been established.
+- Performance on unseen cities varies.
+- The chronological test partition has already been used in earlier experiments and is not a pristine final holdout.
+- AQI category distributions differ across chronological partitions.
+- The original dataset's AQI labels have not been independently verified in full against an authoritative AQI calculation standard.
+- Extreme pollutant measurements require careful interpretation rather than automatic removal.
+- The Ahsan Neural dataset was not considered sufficiently compatible for reliable cross-dataset benchmarking.
+- The current inference pipeline and model have not yet undergone complete application-level or production-readiness testing.
 
 ## Repository Structure
 
 ```text
 air-quality-classification/
+├── data/
+│   ├── raw/
+│   └── processed/
+│       └── air_quality_india_cleaned_imputed.csv
+├── models/
+│   ├── random_forest_final.joblib
+│   ├── median_imputer.joblib
+│   └── model_metadata.json
 ├── notebooks/
+│   ├── 05_model_comparison_and_evaluation.ipynb
+│   └── 06_final_model_evaluation.ipynb
 ├── src/
+│   └── models/
+│       └── predict.py
 ├── .gitignore
 ├── LICENSE
 ├── README.md
 └── requirements.txt
 ```
 
-## Next Steps
+## Remaining Work
 
-1. Consolidate baseline results and confusion-matrix analysis.
-2. Investigate the class-specific errors and the failure to predict Good in the unweighted models.
-3. Compare missing-data strategies under controlled evaluation conditions.
-4. Establish a more reliable classification baseline before undertaking broader model comparisons.
-5. Investigate appropriate robustness and generalization tests.
-6. Assess the feasibility of supplementary evaluation using compatible Pakistani air-quality data.
+### Inference and Application
 
-The project will progress incrementally, with model decisions supported by measured results and documented limitations.
+1. Complete inference-pipeline verification and edge-case testing.
+2. Develop a Streamlit application prototype that accepts pollutant measurements and displays predicted AQI categories and confidence values.
+3. Test the model and application using realistic input scenarios.
+
+### Data Ingestion and Adaptability
+
+1. Investigate a preliminary data-ingestion pipeline for new air-quality observations.
+2. Examine how incoming datasets can be validated and transformed into the model's required feature format.
+3. Investigate differences in feature availability, units, measurement frequency, and missingness across data sources.
+4. Assess the feasibility of adapting the pipeline to compatible Pakistani air-quality datasets.
+
+### Documentation and Reproducibility
+
+1. Finalize the model and preprocessing documentation.
+2. Document dataset attribution and verify the original dataset's redistribution terms.
+3. Maintain clear records of model limitations, evaluation methodology, and future improvements.
+
+## Dataset Attribution and Licensing
+
+The primary dataset was created by Rohan Rao and obtained from Kaggle:
+
+[Air Quality Data in India (2015–2020)](https://www.kaggle.com/datasets/rohanrao/air-quality-data-in-india)
+
+The repository's MIT License applies to the project software and documentation authored for this repository. It does not automatically apply to third-party datasets or other externally sourced material. The original dataset's redistribution terms should be checked independently before redistributing its contents.

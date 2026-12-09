@@ -1,0 +1,64 @@
+{
+    "model_name": "Random Forest",
+    "model_type": "RandomForestClassifier",
+    "features": [
+        "PM2.5",
+        "PM10",
+        "NO",
+        "NO2",
+        "NOx",
+        "NH3",
+        "CO",
+        "SO2",
+        "O3",
+        "Benzene"
+    ],
+    "target": "AQI_Bucket",
+    "classes": [
+        "Good",
+        "Satisfactory",
+        "Moderate",
+        "Poor",
+        "Very Poor",
+        "Severe"
+    ],
+    "parameters": {
+        "n_estimators": 200,
+        "max_depth": 10,
+        "min_samples_leaf": 5,
+        "min_samples_split": 10,
+        "max_features": "sqrt",
+        "class_weight": "balanced",
+        "random_state": 42
+    },
+    "preprocessing": {
+        "method": "Median imputation",
+        "fit_data": "Training partition only",
+        "model_input": "Already-imputed pollutant features",
+        "raw_missing_values_supported": true,
+        "imputation_method": "Median",
+        "imputer_artifact": "median_imputer.joblib",
+        "fit_observations": 242225,
+        "training_period": {
+            "start": "2015-01-01 16:00:00",
+            "end": "2018-07-09 07:00:00"
+        },
+        "imputation_values": {
+            "PM2.5": 56.0,
+            "PM10": 108.92500000000001,
+            "NO": 7.46,
+            "NO2": 22.62,
+            "NOx": 17.91,
+            "NH3": 22.26,
+            "CO": 0.9,
+            "SO2": 6.92,
+            "O3": 28.05,
+            "Benzene": 0.96
+        }
+    },
+    "validation_metrics": {
+        "accuracy": 0.5953977141980517,
+        "macro_f1": 0.5543908368550959,
+        "weighted_f1": 0.5998222245161776
+    }
+}
