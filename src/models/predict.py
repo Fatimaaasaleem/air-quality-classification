@@ -16,7 +16,6 @@ IMPUTER_PATH = PROJECT_ROOT / "models" / "median_imputer.joblib"
 FEATURES = [
     "PM2.5",
     "PM10",
-    "NO",
     "NO2",
     "NOx",
     "NH3",
