@@ -1,10 +1,11 @@
+
 {
     "model_name": "Random Forest",
     "model_type": "RandomForestClassifier",
+    "model_status": "Final - Frozen",
     "features": [
         "PM2.5",
         "PM10",
-        "NO",
         "NO2",
         "NOx",
         "NH3",
@@ -35,30 +36,49 @@
         "method": "Median imputation",
         "fit_data": "Training partition only",
         "model_input": "Already-imputed pollutant features",
-        "raw_missing_values_supported": true,
-        "imputation_method": "Median",
-        "imputer_artifact": "median_imputer.joblib",
-        "fit_observations": 242225,
-        "training_period": {
-            "start": "2015-01-01 16:00:00",
-            "end": "2018-07-09 07:00:00"
-        },
-        "imputation_values": {
-            "PM2.5": 56.0,
-            "PM10": 108.92500000000001,
-            "NO": 7.46,
-            "NO2": 22.62,
-            "NOx": 17.91,
-            "NH3": 22.26,
-            "CO": 0.9,
-            "SO2": 6.92,
-            "O3": 28.05,
-            "Benzene": 0.96
-        }
+        "raw_missing_values_supported": false
     },
     "validation_metrics": {
-        "accuracy": 0.5953977141980517,
-        "macro_f1": 0.5543908368550959,
-        "weighted_f1": 0.5998222245161776
-    }
+        "accuracy": 0.5991,
+        "macro_f1": 0.5589,
+        "weighted_f1": 0.6032
+    },
+    "test_metrics": {
+        "accuracy": 0.6232,
+        "macro_f1": 0.5785,
+        "weighted_f1": 0.6255
+    },
+    "city_generalization": {
+        "evaluation_method": "Chronological test partition grouped by city exposure during training",
+        "seen_cities": 18,
+        "unseen_cities": 8,
+        "seen_city_records": 161075,
+        "unseen_city_records": 45125,
+        "seen_cities_metrics": {
+            "accuracy": 0.6192,
+            "macro_f1": 0.5762,
+            "weighted_f1": 0.6246
+        },
+        "unseen_cities_metrics": {
+            "accuracy": 0.6373,
+            "macro_f1": 0.4749,
+            "weighted_f1": 0.6336
+        },
+        "unseen_cities": [
+            "Aizawl",
+            "Bhopal",
+            "Chandigarh",
+            "Coimbatore",
+            "Ernakulam",
+            "Guwahati",
+            "Kochi",
+            "Shillong"
+        ]
+    },
+    "limitations": [
+        "Performance varies across AQI categories in unseen cities.",
+        "Poor and Very Poor categories remain challenging.",
+        "Severe classification is particularly weak in unseen cities and has limited test support.",
+        "Unseen-city evaluation uses cities from the same underlying Indian dataset and does not establish cross-dataset or international generalization."
+    ]
 }
