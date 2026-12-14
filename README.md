@@ -1,37 +1,84 @@
 # Machine Learning-Based Air Quality Classification System
 
-A machine learning project that investigates air quality classification using multi-pollutant measurements, with a particular focus on temporal evaluation, feature selection, and geographic generalization across cities.
+A machine learning-based system for classifying air quality into six AQI categories using pollutant measurements. This project investigates not only predictive performance but also how well a trained model generalizes across different cities and chronological periods.
 
-The system uses a trained Random Forest classifier to predict one of six AQI categories from nine pollutant measurements. A Streamlit application provides individual predictions and batch classification through CSV uploads.
+The project combines an experimental machine learning workflow with an interactive Streamlit application for manual and batch air quality predictions.
+
+---
+
+## Table of Contents
+
+- [Project Overview](#project-overview)
+- [Research Objective](#research-objective)
+- [Dataset](#dataset)
+- [Data Preprocessing](#data-preprocessing)
+- [Research Methodology](#research-methodology)
+- [Model Development](#model-development)
+- [Final Model Evaluation](#final-model-evaluation)
+- [Geographic Generalization](#geographic-generalization)
+- [External Dataset Investigation](#external-dataset-investigation)
+- [Research Notebooks](#research-notebooks)
+- [Streamlit Application](#streamlit-application)
+- [Project Structure](#project-structure)
+- [Technologies Used](#technologies-used)
+- [Installation and Execution](#installation-and-execution)
+- [Running Tests](#running-tests)
+- [Limitations](#limitations)
+- [Conclusion](#conclusion)
 
 ---
 
 ## Project Overview
 
-Air pollution is influenced by multiple atmospheric pollutants, and understanding their combined impact is important for air quality assessment.
+Air pollution is a significant environmental concern, and monitoring air quality is important for understanding potential environmental and public health risks.
 
-This project develops a multiclass machine learning classification system using historical air quality observations from Indian cities.
+This project develops a supervised machine learning system that predicts air quality categories using nine pollutant measurements.
 
-Beyond developing a predictive model, the project investigates an important research question:
+The system uses a Random Forest classifier trained on historical air quality observations from India. Its performance is evaluated using a chronological train-validation-test strategy, followed by additional geographic generalization analysis.
 
-**How well does a machine learning-based air quality classification model generalize across different cities and time periods?**
+An interactive Streamlit application allows users to enter pollutant measurements manually or upload CSV files to generate predictions.
 
-The work includes:
+### Supported AQI Categories
 
-- Data cleaning and preprocessing.
-- Exploratory data analysis.
-- Chronological training, validation, and testing.
-- Machine learning model comparison.
-- Feature selection and performance improvement.
-- Final model evaluation on an untouched chronological test set.
-- Geographic generalization analysis using unseen cities.
-- A Streamlit application for individual and batch predictions.
+The model predicts six air quality categories:
+
+1. Good
+2. Satisfactory
+3. Moderate
+4. Poor
+5. Very Poor
+6. Severe
+
+---
+
+## Research Objective
+
+The central research question is:
+
+**How well does a machine learning-based air quality classification model generalize across different cities and chronological periods, rather than simply achieving good performance on randomly selected observations?**
+
+The project investigates:
+
+- Air quality dataset characteristics and data quality.
+- Target-label consistency and potential target leakage.
+- Missing data and feature retention.
+- Model comparison and validation performance.
+- Feature selection and model improvement.
+- Chronological test performance.
+- Generalization to cities not represented in the training data.
+- The limitations of transferring a model across different datasets.
+
+The emphasis is on evaluating the reliability and generalization of the model, not just its overall accuracy.
+
+---
 
 ## Dataset
 
 **Dataset:** City Hour Air Quality Dataset (India)
 
-| Property | Description |
+The dataset contains hourly air quality observations collected across multiple Indian cities.
+
+| Property | Details |
 |---|---|
 | Original observations | 707,875 |
 | Original columns | 16 |
@@ -41,106 +88,104 @@ The work includes:
 | Final labelled observations | 578,795 |
 | Processed dataset dimensions | 578,795 × 14 |
 
-### Target Classes
+The target variable, `AQI_Bucket`, represents the air quality category associated with each observation.
 
-The classification task contains six AQI categories:
+### Dataset Features
 
-1. Good
-2. Satisfactory
-3. Moderate
-4. Poor
-5. Very Poor
-6. Severe
+The final model uses nine pollutant measurements:
 
-The numerical AQI column was excluded from predictor features to prevent target leakage.
+| Feature | Description |
+|---|---|
+| PM2.5 | Fine particulate matter |
+| PM10 | Coarse particulate matter |
+| NO2 | Nitrogen dioxide |
+| NOx | Nitrogen oxides |
+| NH3 | Ammonia |
+| CO | Carbon monoxide |
+| SO2 | Sulfur dioxide |
+| O3 | Ozone |
+| Benzene | Benzene concentration |
 
-## Methodology
+The numerical AQI column was excluded from the predictive features to prevent target leakage.
 
-### 1. Data Preprocessing
+---
 
-The dataset underwent preprocessing to prepare it for machine learning.
+## Data Preprocessing
 
-Key steps included:
+Data preparation was conducted before model development to improve consistency and ensure that the model was trained using appropriate input features.
 
-- Handling missing values.
-- Preparing pollutant features.
-- Removing unsuitable or unnecessary columns.
-- Excluding numerical AQI to prevent target leakage.
-- Preparing the target variable for multiclass classification.
-- Applying median imputation.
+The workflow included:
 
-Median imputation was fitted using training data only to prevent information leakage from validation and test observations.
+- Dataset exploration and structural inspection.
+- Data quality assessment.
+- Target-label auditing.
+- Missing-value analysis.
+- Feature retention and selection.
+- Numerical preprocessing and imputation.
+- Exclusion of the numerical AQI column to prevent target leakage.
 
-### 2. Chronological Data Splitting
+The final processed dataset contains **578,795 observations and 14 columns**.
 
-Instead of randomly splitting observations, the project used chronological splitting to better represent prediction on future observations.
+The project maintains a distinction between the original datasets and the cleaned, imputed dataset.
+
+---
+
+## Research Methodology
+
+### Chronological Data Splitting
+
+Instead of randomly splitting individual observations, the project uses chronological splitting to evaluate performance on later observations.
 
 The first 80% of unique timestamps were allocated to development, while the final 20% were reserved for testing.
 
-The development portion was further divided chronologically into training and validation sets.
+The development data was further divided chronologically into training and validation sets.
 
-| Partition | Observations |
+| Dataset | Observations |
 |---|---:|
 | Training | 242,225 |
 | Validation | 130,370 |
 | Test | 206,200 |
 | **Total** | **578,795** |
 
-The final test set remained untouched during model selection, feature selection, and hyperparameter tuning.
+The test set remained untouched during model selection, feature selection, and hyperparameter tuning.
 
-### 3. Model Development and Comparison
+This approach provides a more realistic evaluation of performance on future observations.
 
-Multiple machine learning experiments were conducted to investigate classification performance.
+---
 
-A ten-feature Random Forest was initially established as the baseline model.
+## Model Development
 
-Further feature-selection experiments revealed that removing `NO` improved all three validation metrics.
+Multiple model configurations were evaluated using validation data.
 
-This resulted in a nine-feature model with consistently better validation performance.
+The development process included comparing model performance, examining classification metrics, and investigating whether removing a feature could improve validation results.
 
-### 4. Final Feature Selection
+### Feature Selection
 
-The final model uses the following nine pollutant features:
+The initial baseline configuration used ten features.
 
-| Feature | Description |
-|---|---|
-| PM2.5 | Fine particulate matter |
-| PM10 | Inhalable particulate matter |
-| NO2 | Nitrogen dioxide |
-| NOx | Nitrogen oxides |
-| NH3 | Ammonia |
-| CO | Carbon monoxide |
-| SO2 | Sulphur dioxide |
-| O3 | Ground-level ozone |
-| Benzene | Volatile organic compound |
+During feature-selection experiments, `NO` was removed because the resulting nine-feature configuration improved all three validation metrics.
 
-The removal of `NO` produced a modest but consistent improvement across accuracy, macro F1, and weighted F1.
+### Validation Results
 
-## Model Performance
-
-### Baseline vs. Improved Validation Performance
-
-The initial ten-feature Random Forest was compared against the improved nine-feature model using the same validation methodology.
-
-| Metric | Baseline (10 Features) | Improved (9 Features) | Improvement |
+| Metric | Baseline (10 features) | Improved (9 features) | Improvement |
 |---|---:|---:|---:|
 | Accuracy | 0.5954 | 0.5991 | +0.0037 |
 | Macro F1 | 0.5544 | 0.5589 | +0.0045 |
 | Weighted F1 | 0.5998 | 0.6032 | +0.0034 |
 
-The improvements correspond to:
+The final configuration achieved improvements of:
 
-- Accuracy: +0.37 percentage points.
-- Macro F1: +0.45 percentage points.
-- Weighted F1: +0.34 percentage points.
+- 0.37 percentage points in accuracy.
+- 0.45 percentage points in macro F1.
+- 0.34 percentage points in weighted F1.
 
-Removing `NO` improved all three validation metrics. Although the improvement was modest, its consistency supported selecting the nine-feature configuration.
+The nine-feature configuration was selected for final model development.
 
-### Final Frozen Model
+### Final Model Configuration
 
-**Selected algorithm:** Balanced Random Forest Classifier.
+**Algorithm:** Balanced Random Forest Classifier
 
-Final configuration:
+The final model uses the following hyperparameters:
 
 ```python
 RandomForestClassifier(
@@ -155,29 +200,27 @@ RandomForestClassifier(
 )
 ```
 
-The model was selected using validation performance and subsequently frozen before final test evaluation.
+Class weighting was used to account for differences in class distribution during model training.
 
-### Final Chronological Test Results
+The final model was frozen before evaluation on the chronological test set.
 
-The selected nine-feature model was evaluated on the untouched chronological test set.
+---
 
-| Metric | Final Test Score |
+## Final Model Evaluation
+
+The final model was evaluated using the untouched chronological test set containing 206,200 observations.
+
+### Final Test Results
+
+| Metric | Score |
 |---|---:|
-| Accuracy | **0.6232** |
-| Macro F1 | **0.5785** |
-| Weighted F1 | **0.6255** |
+| Accuracy | **0.6232 (62.32%)** |
+| Macro F1 | **0.5785 (57.85%)** |
+| Weighted F1 | **0.6255 (62.55%)** |
 
-In percentage terms:
+### Classification Report
 
-- Accuracy: **62.32%**
-- Macro F1: **57.85%**
-- Weighted F1: **62.55%**
-
-These are the final test results, not validation results.
-
-### Final Test Classification Report
-
-| AQI Category | Precision | Recall | F1-score | Support |
+| AQI Category | Precision | Recall | F1-Score | Support |
 |---|---:|---:|---:|---:|
 | Good | 0.50 | 0.81 | 0.62 | 23,799 |
 | Moderate | 0.67 | 0.57 | 0.62 | 65,537 |
@@ -186,30 +229,17 @@ These are the final test results, not validation results.
 | Severe | 0.62 | 0.68 | 0.65 | 4,459 |
 | Very Poor | 0.52 | 0.47 | 0.50 | 9,963 |
 
-**Key observations:**
+The results demonstrate that the model achieves different levels of predictive performance across AQI categories. In particular, the classification of less frequent categories remains more challenging.
 
-- Satisfactory achieved the highest F1-score at 0.69.
-- Good achieved the highest recall at 0.81.
-- Poor had the weakest F1-score at 0.40.
-- Performance varied across the six AQI categories.
+---
 
-Macro F1 is particularly important in this multiclass problem because it gives equal importance to each category, whereas accuracy and weighted F1 can be more influenced by the distribution of observations across classes.
+## Geographic Generalization
 
-## Geographic Generalization Evaluation
+An additional experiment investigated whether the final model could generalize to cities that were not represented in its training data.
 
-An additional experiment investigated whether the selected model could classify observations from cities that were not represented in its training data.
+The training data contained observations from 18 cities, while the chronological test set contained observations from all 26 cities.
 
-This evaluation used the same Indian dataset. It represents **within-dataset geographic generalization**, not independent external-dataset validation.
-
-### City Distribution
-
-| Group | Number of Cities |
-|---|---:|
-| Training cities | 18 |
-| Test cities | 26 |
-| Unseen cities | 8 |
-
-The eight unseen cities were:
+Eight cities were unseen during training:
 
 - Aizawl
 - Bhopal
@@ -220,7 +250,7 @@ The eight unseen cities were:
 - Kochi
 - Shillong
 
-### Seen-City vs. Unseen-City Performance
+### Seen vs. Unseen City Performance
 
 | Metric | Seen Cities | Unseen Cities |
 |---|---:|---:|
@@ -229,17 +259,13 @@ The eight unseen cities were:
 | Macro F1 | 0.5762 | 0.4749 |
 | Weighted F1 | 0.6246 | 0.6336 |
 
-An important finding was that accuracy on unseen cities was higher than accuracy on seen cities.
+Although accuracy was higher on unseen cities, macro F1 decreased considerably.
 
-However, unseen-city macro F1 was substantially lower.
+This indicates that overall accuracy alone does not adequately describe geographic generalization. The model struggled more with balanced classification across AQI categories in cities it had not encountered during training.
 
-This indicates that overall accuracy alone does not adequately describe geographic generalization. Although the model maintained reasonable overall predictive performance on unseen cities, its performance across individual AQI categories was less consistent.
+### Unseen City Classification Report
 
-**The model demonstrated reasonable within-dataset geographic transfer in terms of overall accuracy, but its substantially lower macro F1 on unseen cities indicates weaker class-wise generalization.**
-
-### Unseen-City Classification Report
-
-| AQI Category | Precision | Recall | F1-score | Support |
+| AQI Category | Precision | Recall | F1-Score | Support |
 |---|---:|---:|---:|---:|
 | Good | 0.65 | 0.83 | 0.73 | 9,679 |
 | Moderate | 0.58 | 0.53 | 0.56 | 11,655 |
@@ -248,13 +274,9 @@ This indicates that overall accuracy alone does not adequately describe geograph
 | Severe | 0.09 | 0.12 | 0.11 | 82 |
 | Very Poor | 0.46 | 0.38 | 0.41 | 1,608 |
 
-The Severe category achieved an F1-score of only 0.11 in the unseen-city subset.
+### Individual Unseen City Performance
 
-However, this category had only 82 observations, so its limited support must be considered when interpreting the result.
-
-### Individual Unseen-City Performance
-
-| City | Test Observations | Accuracy | Macro F1 |
+| City | Observations | Accuracy | Macro F1 |
 |---|---:|---:|---:|
 | Aizawl | 2,528 | 0.7777 | 0.2915 |
 | Coimbatore | 7,610 | 0.7024 | 0.4403 |
@@ -265,75 +287,102 @@ However, this category had only 82 observations, so its limited support must be 
 | Kochi | 3,719 | 0.6160 | 0.3194 |
 | Guwahati | 9,484 | 0.5121 | 0.4090 |
 
-These results demonstrate considerable variation between individual unseen cities.
+### Geographic Generalization Findings
 
-Notable findings:
+The experiment demonstrates that geographic generalization is not uniform across cities.
 
-- Aizawl achieved the highest accuracy at 0.7777, but its macro F1 was only 0.2915.
-- Chandigarh achieved the highest unseen-city macro F1 at 0.4618.
-- Guwahati had the lowest accuracy at 0.5121.
-- Ernakulam had the lowest macro F1 at 0.2369.
+Some unseen cities achieved relatively high accuracy, but their macro F1 scores reveal weaker performance across individual AQI categories.
 
-These differences reinforce the importance of examining class-wise metrics alongside overall accuracy.
+The difference between accuracy and macro F1 highlights the importance of evaluating class-wise performance, especially when class distributions differ between locations.
+
+These findings suggest that additional geographically diverse training data and further validation are necessary before deploying the model across new regions.
+
+---
 
 ## External Dataset Investigation
 
-A separate Pakistani air-quality dataset associated with Ahsan Neural was investigated as a potential source of external validation.
+An additional Pakistani air-quality dataset associated with Ahsan Neural was investigated as a potential external validation source.
 
 The dataset contained approximately:
 
 - 21,840 observations.
 - 10 cities.
-- Three months of coverage.
+- Three months of data.
 
-However, the labels appeared to be derived primarily from PM2.5 thresholds.
+However, the investigation raised concerns about its target-label construction. The labels appeared to be primarily derived from PM2.5 thresholds.
 
-Near-perfect results obtained using PM2.5-based prediction raised concerns that the dataset did not provide reliable independent evidence of multi-pollutant AQI classification generalization.
+Near-perfect PM2.5-based results suggested that the dataset did not provide sufficient independent evidence for validating a multi-pollutant AQI classification model.
 
-Consequently, this dataset was not accepted as valid external validation for the final model.
+Consequently, this dataset was not accepted as valid external validation.
 
-**The project does not claim Pakistani validation or international generalization.**
+**Important:** The final model has not been validated on Pakistani air-quality data. The geographic generalization experiment reported above uses unseen cities within the original Indian dataset.
+
+---
+
+## Research Notebooks
+
+The research workflow is documented through six Jupyter notebooks.
+
+| Notebook | Description |
+|---|---|
+| `01_dataset_exploration.ipynb` | Initial exploration of the dataset, its structure, observations, variables, cities, and time coverage. |
+| `02_data_quality_analysis.ipynb` | Investigation of data quality, missing values, consistency, and potential dataset issues. |
+| `03_target_audit_preprocessing.ipynb` | Target-label examination, preprocessing decisions, and target-leakage investigation. |
+| `04_missingness_and_feature_retention.ipynb` | Missing-data analysis and feature-retention decisions. |
+| `05_model_comparison_and_evaluation.ipynb` | Model comparison, validation evaluation, feature selection, and model development. |
+| `06_final_model_evaluation.ipynb` | Final frozen model evaluation, chronological test results, class-wise performance, and geographic generalization analysis. |
+
+The notebooks provide a record of the experimental process and the decisions behind the final model.
+
+---
 
 ## Streamlit Application
 
-The project includes a Streamlit interface that allows users to interact with the final trained model.
+The project includes an interactive Streamlit application that allows users to generate air quality predictions using the trained model.
 
 ### Application Features
 
-**Individual Prediction**
-- Enter pollutant measurements manually.
-- Generate an AQI category prediction.
-- View prediction confidence.
-- View a corresponding health interpretation.
+**1. Manual Prediction**
 
-**Batch Prediction**
-- Upload CSV files containing pollutant measurements.
-- Preview uploaded data.
-- Generate predictions for multiple observations.
-- View predicted category distributions.
-- Identify the most frequently predicted category.
-- Identify the highest-risk category detected.
-- Download prediction results as a CSV file.
+- Enter pollutant measurements through an interactive interface.
+- Validate the provided measurements.
+- Generate an air quality classification.
+- View the predicted AQI category and confidence information.
 
-The batch assessment summarizes model predictions. It does not calculate a numerical AQI or an average AQI value.
+**2. Batch CSV Prediction**
 
-### Running the Application
+- Upload a CSV file containing pollutant measurements.
+- Automatically recognize supported feature names and aliases.
+- Validate the uploaded dataset.
+- Handle missing and non-numeric measurements through the preprocessing pipeline.
+- Generate predictions for usable observations.
+- View prediction results and category distribution.
+- Review an overall batch prediction conclusion.
+- Download the resulting predictions as a CSV file.
+- Process another CSV file without restarting the application.
 
-From the project root:
+**3. Input Validation**
 
-```bash
-streamlit run app.py
-```
+The application includes data-ingestion checks for:
 
-## Technology Stack
+- Missing required pollutant features.
+- Unsupported columns.
+- Duplicate feature aliases.
+- Non-numeric measurements.
+- Missing values.
+- Negative measurements.
+- Infinite values.
+- Empty or unusable input files.
 
-- **Python** — Main programming language.
-- **Pandas** — Data manipulation and preprocessing.
-- **NumPy** — Numerical operations.
-- **Scikit-learn** — Machine learning and model evaluation.
-- **Matplotlib / Seaborn** — Exploratory data analysis and visualization.
-- **Joblib** — Model and preprocessing artifact persistence.
-- **Streamlit** — Interactive application interface.
+Non-numeric and missing measurements are converted into missing values for imputation. Negative and infinite measurements are rejected.
+
+**4. Model Integration**
+
+The Streamlit application uses the existing prediction pipeline in `src/models/predict.py` and the saved model artifacts.
+
+The application does not retrain the model when users generate predictions.
+
+---
 
 ## Project Structure
 
@@ -341,70 +390,190 @@ streamlit run app.py
 air-quality-classification/
 │
 ├── app.py
-│
-├── ui/
-│   ├── constants.py
-│   ├── styles.py
-│   ├── pages/
-│   │   ├── home.py
-│   │   └── about.py
-│   └── components/
-│       ├── common.py
-│       ├── manual_prediction.py
-│       └── batch_prediction.py
-│
-├── src/
-│   ├── data/
-│   └── models/
-│
-├── models/
-│   ├── random_forest_final.joblib
-│   └── median_imputer.joblib
+├── requirements.txt
+├── README.md
 │
 ├── data/
 │   ├── raw/
+│   │   ├── city_day.csv
+│   │   ├── city_hour.csv
+│   │   ├── stations.csv
+│   │   ├── station_day.csv
+│   │   ├── station_hour.csv
+│   │   └── pakistan_air_quality_final_clean_v2.csv
+│   │
 │   └── processed/
+│       ├── air_quality_india_cleaned_imputed.csv
+│       └── README.md
 │
 ├── notebooks/
+│   ├── 01_dataset_exploration.ipynb
+│   ├── 02_data_quality_analysis.ipynb
+│   ├── 03_target_audit_preprocessing.ipynb
+│   ├── 04_missingness_and_feature_retention.ipynb
+│   ├── 05_model_comparison_and_evaluation.ipynb
+│   ├── 06_final_model_evaluation.ipynb
+│   │
+│   └── models/
+│       ├── median_imputer.joblib
+│       └── random_forest_final.joblib
 │
-└── README.md
+├── findings/
+│   ├── w7d1.md
+│   ├── week4day1.md
+│   ├── week4day2.md
+│   ├── week5day1.md
+│   ├── week5day2.md
+│   ├── week6day1.md
+│   └── week6day2.md
+│
+├── models/
+│   ├── median_imputer.joblib
+│   ├── model_metadata.json
+│   └── random_forest_final.joblib
+│
+├── src/
+│   ├── data/
+│   │   └── ingestion.py
+│   │
+│   ├── features/
+│   │   └── build_features.py
+│   │
+│   └── models/
+│       ├── evaluate.py
+│       ├── predict.py
+│       └── train.py
+│
+├── tests/
+│   └── test_ingestion.py
+│
+└── ui/
+    ├── constants.py
+    ├── styles.py
+    │
+    ├── components/
+    │   ├── batch_prediction.py
+    │   ├── common.py
+    │   └── manual_prediction.py
+    │
+    └── pages/
+        ├── about.py
+        └── home.py
 ```
 
-## Limitations
-
-The project has several limitations that should be considered when interpreting its results:
-
-1. **Class-wise performance:** Predictive performance differs across AQI categories, with the Poor category showing weaker performance in the final chronological test.
-2. **Geographic generalization:** Unseen-city macro F1 was substantially lower than seen-city macro F1.
-3. **Limited class support:** The Severe category had only 82 observations in the unseen-city test subset.
-4. **Dataset scope:** The model was developed using historical Indian air-quality observations.
-5. **External validation:** The investigated Pakistani dataset was not considered suitable for independent external validation.
-6. **Prediction scope:** The application predicts AQI categories rather than calculating official numerical AQI values.
-7. **Input quality:** Missing or incomplete pollutant measurements can affect prediction reliability.
-
-The model should not be interpreted as a universal air-quality classification solution or a replacement for official air-quality monitoring systems.
-
-## Conclusion
-
-This project developed and evaluated a nine-feature balanced Random Forest classifier for multiclass air quality classification.
-
-Removing NO from the initial ten-feature model produced modest but consistent improvements across all three validation metrics.
-
-The final frozen model achieved:
-
-- **62.32% chronological test accuracy**
-- **57.85% chronological test macro F1**
-- **62.55% chronological test weighted F1**
-
-The geographic generalization experiment revealed an important distinction: unseen cities achieved higher overall accuracy than seen cities, but considerably lower macro F1. This suggests that the model's ability to generalize across cities is not uniform across AQI categories.
-
-Overall, the project demonstrates a complete machine learning workflow involving data preprocessing, chronological evaluation, feature selection, model comparison, final testing, geographic generalization analysis, and application development.
-
-The findings also highlight why evaluating machine learning systems requires more than a single accuracy score.
+*Generated files, virtual environments, and cache directories are omitted from this simplified structure.*
 
 ---
 
-**Final selected model:** Nine-feature Balanced Random Forest Classifier  
-**Final chronological test accuracy:** 62.32%  
-**Final chronological test macro F1:** 57.85%  
-**Final chronological test weighted F1:** 62.55%
+## Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| Python | Core programming language |
+| Pandas | Data manipulation and preprocessing |
+| NumPy | Numerical operations |
+| Scikit-learn | Machine learning and model evaluation |
+| Matplotlib | Data visualization |
+| Seaborn | Statistical visualization |
+| Jupyter Notebook | Research and experimentation |
+| Joblib | Model and imputer serialization |
+| Streamlit | Interactive web application |
+| Pytest | Automated testing |
+
+---
+
+## Installation and Execution
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/Fatimaaasaleem/air-quality-classification.git
+```
+
+### 2. Navigate to the Project Directory
+
+```bash
+cd air-quality-classification
+```
+
+### 3. Create a Virtual Environment
+
+```bash
+python -m venv .venv
+```
+
+### 4. Activate the Virtual Environment
+
+**Windows:**
+
+```powershell
+.venv\Scripts\activate
+```
+
+### 5. Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 6. Run the Application
+
+```bash
+streamlit run app.py
+```
+
+The application will open in your default browser.
+
+---
+
+## Running Tests
+
+The project includes automated tests for the data-ingestion pipeline.
+
+Run the test suite from the project root:
+
+```bash
+python -m pytest -v
+```
+
+The current ingestion test suite has passed:
+
+**14 passed, 0 failed.**
+
+---
+
+## Limitations
+
+Despite achieving measurable predictive performance, several limitations remain:
+
+- The model was developed using Indian air-quality observations and has not been independently validated on Pakistani air-quality data.
+- Geographic generalization is inconsistent across unseen cities.
+- Class-wise performance varies, particularly for less frequent AQI categories.
+- The Severe category has very limited support in the unseen-city evaluation.
+- Accuracy alone does not capture the differences in class-wise predictive performance.
+- The model's predictions depend on the quality and representativeness of the supplied pollutant measurements.
+- Further validation using independently labelled datasets from different geographic regions is required.
+
+---
+
+## Conclusion
+
+This project developed a machine learning-based air quality classification system using a Balanced Random Forest classifier and nine pollutant features.
+
+The final model achieved:
+
+- **62.32% accuracy**
+- **57.85% macro F1**
+- **62.55% weighted F1**
+
+More importantly, the geographic generalization experiment revealed a meaningful difference between overall accuracy and class-wise performance on unseen cities. Although unseen-city accuracy was 63.73%, macro F1 decreased to 47.49%.
+
+This demonstrates why evaluating machine learning systems through chronological and geographic generalization experiments is important.
+
+The completed Streamlit application provides an accessible interface for manual and batch predictions, supported by input validation and the saved final model.
+
+The project therefore combines machine learning experimentation, model evaluation, generalization analysis, and practical application development.
+
+---
+
+**Repository:** [Fatimaaasaleem/air-quality-classification](https://github.com/Fatimaaasaleem/air-quality-classification)
