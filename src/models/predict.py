@@ -84,15 +84,21 @@ def predict(data):
     imputed_data = pd.DataFrame(
         imputer.transform(data),
         columns=FEATURES,
-        index=data.index
+        index=data.index,
     )
 
-    predictions = model.predict(imputed_data)
-    probabilities = model.predict_proba(imputed_data)
+    # The model was trained without feature names, so pass NumPy data.
+    model_input = imputed_data.to_numpy(dtype=float)
 
-    results = pd.DataFrame({
-        "Predicted AQI Category": predictions,
-        "Prediction Confidence": probabilities.max(axis=1),
-    }, index=data.index)
+    predictions = model.predict(model_input)
+    probabilities = model.predict_proba(model_input)
+
+    results = pd.DataFrame(
+        {
+            "Predicted AQI Category": predictions,
+            "Prediction Confidence": probabilities.max(axis=1),
+        },
+        index=data.index,
+    )
 
     return results
